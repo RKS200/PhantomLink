@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Telepresence Bot Controller</title>
+    <script src="https://www.gstatic.com/meetjs/addons/1.1.0/meet.addons.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        body {
+            width: 100%;
+            height: 100vh;
+            margin: 0;
+            padding: 15px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .status {
+            font-size: 0.9em;
+            margin: 10px 0;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            min-height: 20px;
+        }
+        
+        .controls-section {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 25px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+        }
+        
+        .speed-control {
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        
+        .speed-slider-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .speed-slider {
+            width: 200px;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.3);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        
+        .speed-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .speed-slider::-moz-range-thumb {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .speed-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #4CAF50;
+            min-width: 50px;
+        }
+        
+        .dpad-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .dpad {
+            display: grid;
+            grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px 60px;
+            gap: 5px;
+            justify-content: center;
+        }
+        
+        .dpad-btn {
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .dpad-btn:hover {
+            background: linear-gradient(145deg, #5CBF60, #4CAF50);
+        }
+        
+        .dpad-btn.active {
+            background: linear-gradient(145deg, #2196F3, #1976D2);
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        .rotation-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        
+        .rotate-btn {
+            background: linear-gradient(145deg, #FF9800, #F57C00);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 18px;
+            padding: 15px 20px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            min-width: 80px;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        
+        .rotate-btn:hover {
+            background: linear-gradient(145deg, #FFB74D, #FF9800);
+        }
+        
+        .rotate-btn.active {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+        }
+        
+        .current-values {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .value-item {
+            margin: 5px 0;
+            font-size: 1.1em;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .value-label {
+            font-weight: bold;
+        }
+        
+        .value-number {
+            color: #4CAF50;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: right;
+        }
+        
+        .center-btn {
+            grid-column: 2;
+            grid-row: 2;
+            background: linear-gradient(145deg, #9C27B0, #7B1FA2);
+            font-size: 18px;
+        }
+        
+        .center-btn:hover {
+            background: linear-gradient(145deg, #BA68C8, #9C27B0);
+        }
+        
+        .center-btn.active {
+            background: linear-gradient(145deg, #f44336, #d32f2f);
+        }
+        
+        .up-btn { grid-column: 2; grid-row: 1; }
+        .left-btn { grid-column: 1; grid-row: 2; }
+        .right-btn { grid-column: 3; grid-row: 2; }
+        .down-btn { grid-column: 2; grid-row: 3; }
+        
+        .firebase-status {
+            font-size: 0.8em;
+            margin-top: 10px;
+            padding: 5px 10px;
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .connected { color: #4CAF50; }
+        .disconnected { color: #f44336; }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .updating {
+            animation: pulse 0.2s ease-in-out;
+        }
+        
+        .instructions {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin: 10px 0;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PhantomLink</h1>
+        <div id="status" class="status">Initializing...</div>
+    </div>
+
+    <div class="controls-section">
+        <div class="speed-control">
+            <h3>Speed Control</h3>
+            <div class="speed-slider-container">
+                <span>🐌</span>
+                <input type="range" id="speed-slider" class="speed-slider" 
+                       min="50" max="255" value="150" step="5">
+                <span>🚀</span>
+            </div>
+            <div class="speed-value" id="speed-value">150</div>
+        </div>
+        
+        <h3>Movement Controls</h3>
+        <div class="instructions">
+            Hold buttons to move • Release to stop
+        </div>
+        
+        <div class="dpad-container">
+            <div class="dpad">
+                <div></div>
+                <button class="dpad-btn up-btn" data-direction="forward">⬆️</button>
+                <div></div>
+                
+                <button class="dpad-btn left-btn" data-direction="left">⬅️</button>
+                <button class="dpad-btn center-btn" data-direction="stop">⏹️</button>
+                <button class="dpad-btn right-btn" data-direction="right">➡️</button>
+                
+                <div></div>
+                <button class="dpad-btn down-btn" data-direction="backward">⬇️</button>
+                <div></div>
+            </div>
+            
+            <div class="rotation-controls">
+                <button class="rotate-btn" id="rotate-left" data-rotation="left">↺ Left</button>
+                <button class="rotate-btn" id="rotate-right" data-rotation="right">↻ Right</button>
+            </div>
+        </div>
+        
+        <div class="current-values" id="current-values">
+            <div class="value-item">
+                <span class="value-label">X (strafe):</span>
+                <span class="value-number" id="x-value">0</span>
+            </div>
+            <div class="value-item">
+                <span class="value-label">Y (forward):</span>
+                <span class="value-number" id="y-value">0</span>
+            </div>
+            <div class="value-item">
+                <span class="value-label">Rotation:</span>
+                <span class="value-number" id="rotation-value">0</span>
+            </div>
+            <div class="value-item">
+                <span class="value-label">Speed:</span>
+                <span class="value-number" id="current-speed">150</span>
+            </div>
+        </div>
+        
+        <div id="firebase-status" class="firebase-status disconnected">
+            Firebase: Connecting...
+        </div>
+    </div>
+
+    <script>
+        // Replace with your Firebase configuration
+        const firebaseConfig = {
+            apiKey: "YOUR_FIREBASE_API_KEY",
+            authDomain: "YOUR_PROJECT.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID",
+            measurementId: "YOUR_MEASUREMENT_ID"
+        };
+        
+        // Replace with your Google Cloud Project Number
+        const CLOUD_PROJECT_NUMBER = 'YOUR_PROJECT_NUMBER';
+        const MAIN_STAGE_URL = 'https://tpbot-f0f8f.web.app/MainStage.html';
+        
+        let sidePanelClient;
+        let database;
+        let controlsRef;
+        let currentSpeed = 150;
+        
+        // Current control state - simplified to x, y, rotation
+        let currentControls = {
+            x: 0,        // Strafe left/right (-255 to 255, left is positive)
+            y: 0,        // Forward/backward (-255 to 255, forward is positive)
+            rotation: 0  // Rotation (-255 to 255, left rotation is positive)
+        };
+        
+        // Active buttons tracking
+        let activeButtons = new Set();
+        let updateInterval = null;
+        
+        /**
+         * Initialize Firebase
+         */
+        function initializeFirebase() {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                database = firebase.database();
+                controlsRef = database.ref('meet-addon/controls');
+                
+                // Initialize with default values
+                controlsRef.set(currentControls);
+                
+                document.getElementById('firebase-status').textContent = 'Firebase: Connected';
+                document.getElementById('firebase-status').className = 'firebase-status connected';
+                
+                // Start continuous update loop
+                startUpdateLoop();
+                
+            } catch (error) {
+                console.error('Firebase initialization error:', error);
+                document.getElementById('firebase-status').textContent = 'Firebase: Error - ' + error.message;
+                document.getElementById('firebase-status').className = 'firebase-status disconnected';
+            }
+        }
+        
+        /**
+         * Start continuous update loop for real-time control
+         */
+        function startUpdateLoop() {
+            if (updateInterval) clearInterval(updateInterval);
+            
+            updateInterval = setInterval(() => {
+                updateFirebase();
+            }, 50); // Update 20 times per second for smooth control
+        }
+        
+        /**
+         * Update Firebase with current control values
+         */
+        async function updateFirebase() {
+            if (!controlsRef) return;
+            
+            try {
+                await controlsRef.set(currentControls);
+                updateDisplayValues();
+                
+            } catch (error) {
+                console.error('Firebase update error:', error);
+                document.getElementById('firebase-status').textContent = 'Firebase: Update Error';
+                document.getElementById('firebase-status').className = 'firebase-status disconnected';
+            }
+        }
+        
+        /**
+         * Update display values
+         */
+        function updateDisplayValues() {
+            document.getElementById('x-value').textContent = currentControls.x;
+            document.getElementById('y-value').textContent = currentControls.y;
+            document.getElementById('rotation-value').textContent = currentControls.rotation;
+            document.getElementById('current-speed').textContent = currentSpeed;
+        }
+        
+        /**
+         * Handle button press (start moving)
+         */
+        function handleButtonPress(direction) {
+            activeButtons.add(direction);
+            updateControlState();
+        }
+        
+        /**
+         * Handle button release (stop moving)
+         */
+        function handleButtonRelease(direction) {
+            activeButtons.delete(direction);
+            updateControlState();
+        }
+        
+        /**
+         * Update control state based on active buttons
+         */
+        function updateControlState() {
+            // Reset all controls
+            currentControls.x = 0;
+            currentControls.y = 0;
+            currentControls.rotation = 0;
+            
+            // Process active buttons and combine movements
+            activeButtons.forEach(direction => {
+                switch(direction) {
+                    case 'forward':
+                        currentControls.y = currentSpeed;
+                        break;
+                    case 'backward':
+                        currentControls.y = -currentSpeed;
+                        break;
+                    case 'left':
+                        currentControls.x = currentSpeed;  // Left strafe is positive
+                        break;
+                    case 'right':
+                        currentControls.x = -currentSpeed; // Right strafe is negative
+                        break;
+                    case 'rotateLeft':
+                        currentControls.rotation = currentSpeed;  // Left rotation is positive
+                        break;
+                    case 'rotateRight':
+                        currentControls.rotation = -currentSpeed; // Right rotation is negative
+                        break;
+                    case 'stop':
+                        // Stop button - clear all movement
+                        activeButtons.clear();
+                        currentControls.x = 0;
+                        currentControls.y = 0;
+                        currentControls.rotation = 0;
+                        return;
+                }
+            });
+            
+            // Visual feedback
+            document.getElementById('current-values').classList.add('updating');
+            setTimeout(() => {
+                document.getElementById('current-values').classList.remove('updating');
+            }, 100);
+        }
+        
+        /**
+         * Handle speed change
+         */
+        function updateSpeed(newSpeed) {
+            currentSpeed = parseInt(newSpeed);
+            document.getElementById('speed-value').textContent = currentSpeed;
+            
+            // Update active controls with new speed
+            updateControlState();
+        }
+        
+        /**
+         * Initialize the Meet Add-on
+         */
+        async function initializeAddon() {
+            try {
+                document.getElementById('status').textContent = 'Creating session...';
+                
+                const session = await window.meet.addon.createAddonSession({
+                    cloudProjectNumber: CLOUD_PROJECT_NUMBER,
+                });
+                
+                document.getElementById('status').textContent = 'Creating side panel client...';
+                
+                sidePanelClient = await session.createSidePanelClient();
+                
+                document.getElementById('status').textContent = 'Bot Controller Ready! 🎮';
+                
+                console.log('Meet add-on initialized successfully!');
+            } catch (error) {
+                console.error('Error initializing add-on:', error);
+                document.getElementById('status').textContent = 'Error: ' + error.message;
+            }
+        }
+        
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize Firebase
+            initializeFirebase();
+            
+            // Initialize the add-on
+            initializeAddon();
+            
+            // Speed slider
+            const speedSlider = document.getElementById('speed-slider');
+            speedSlider.addEventListener('input', function() {
+                updateSpeed(this.value);
+            });
+            
+            // Movement buttons - mouse events
+            document.querySelectorAll('.dpad-btn, .rotate-btn').forEach(button => {
+                const direction = button.getAttribute('data-direction');
+                const rotation = button.getAttribute('data-rotation');
+                const action = direction || (rotation ? 'rotate' + rotation.charAt(0).toUpperCase() + rotation.slice(1) : null);
+                
+                if (!action) return;
+                
+                // Mouse down
+                button.addEventListener('mousedown', function(e) {
+                    e.preventDefault();
+                    this.classList.add('active');
+                    handleButtonPress(action);
+                });
+                
+                // Mouse up
+                button.addEventListener('mouseup', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('active');
+                    handleButtonRelease(action);
+                });
+                
+                // Mouse leave (in case mouse goes outside button while pressed)
+                button.addEventListener('mouseleave', function(e) {
+                    this.classList.remove('active');
+                    handleButtonRelease(action);
+                });
+                
+                // Touch events for mobile
+                button.addEventListener('touchstart', function(e) {
+                    e.preventDefault();
+                    this.classList.add('active');
+                    handleButtonPress(action);
+                });
+                
+                button.addEventListener('touchend', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('active');
+                    handleButtonRelease(action);
+                });
+                
+                button.addEventListener('touchcancel', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('active');
+                    handleButtonRelease(action);
+                });
+            });
+            
+            // Keyboard controls
+            document.addEventListener('keydown', function(e) {
+                if (e.repeat) return; // Ignore repeated keydown events
+                
+                let action = null;
+                switch(e.key.toLowerCase()) {
+                    case 'arrowup':
+                    case 'w':
+                        action = 'forward';
+                        break;
+                    case 'arrowdown':
+                    case 's':
+                        action = 'backward';
+                        break;
+                    case 'arrowleft':
+                    case 'a':
+                        action = 'left';
+                        break;
+                    case 'arrowright':
+                    case 'd':
+                        action = 'right';
+                        break;
+                    case 'q':
+                        action = 'rotateLeft';
+                        break;
+                    case 'e':
+                        action = 'rotateRight';
+                        break;
+                    case ' ':
+                        action = 'stop';
+                        break;
+                }
+                
+                if (action) {
+                    e.preventDefault();
+                    handleButtonPress(action);
+                    
+                    // Add visual feedback to corresponding button
+                    const button = document.querySelector(`[data-direction="${action}"], [data-rotation="${action.replace('rotate', '').toLowerCase()}"]`);
+                    if (button) button.classList.add('active');
+                }
+            });
+            
+            document.addEventListener('keyup', function(e) {
+                let action = null;
+                switch(e.key.toLowerCase()) {
+                    case 'arrowup':
+                    case 'w':
+                        action = 'forward';
+                        break;
+                    case 'arrowdown':
+                    case 's':
+                        action = 'backward';
+                        break;
+                    case 'arrowleft':
+                    case 'a':
+                        action = 'left';
+                        break;
+                    case 'arrowright':
+                    case 'd':
+                        action = 'right';
+                        break;
+                    case 'q':
+                        action = 'rotateLeft';
+                        break;
+                    case 'e':
+                        action = 'rotateRight';
+                        break;
+                    case ' ':
+                        action = 'stop';
+                        break;
+                }
+                
+                if (action) {
+                    e.preventDefault();
+                    handleButtonRelease(action);
+                    
+                    // Remove visual feedback from corresponding button
+                    const button = document.querySelector(`[data-direction="${action}"], [data-rotation="${action.replace('rotate', '').toLowerCase()}"]`);
+                    if (button) button.classList.remove('active');
+                }
+            });
+            
+            // Initialize display
+            updateDisplayValues();
+            updateSpeed(150);
+        });
+        
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', function() {
+            if (updateInterval) {
+                clearInterval(updateInterval);
+            }
+            // Send stop command
+            if (controlsRef) {
+                controlsRef.set({
+                    x: 0,
+                    y: 0,
+                    rotation: 0
+                });
+            }
+        });
+    </script>
+</body>
+</html>
