@@ -3,27 +3,27 @@
 #include <ArduinoJson.h>
 
 // WiFi credentials
-const char* ssid = "YOUR_WIFI_SSID";
-const char* password = "YOUR_WIFI_PASSWORD";
+const char* ssid = "<YOUR_WIFI_SSID>";
+const char* password = "<YOUR_WIFI_PASSWORD>";
 
 // Firebase configuration
-const char* firebaseHost = "YOUR_FIREBASE_URL";
+const char* firebaseHost = "https://<YOUR_PROJECT_ID>-default-rtdb.firebaseio.com";
 const String firebasePath = "/meet-addon/controls.json";
 
 // Motor Pins - Single PWM for all motors
 #define MOTOR_PWM 15
 
-#define FL_IN1 33
-#define FL_IN2 32
+#define FR_IN1 33
+#define FR_IN2 32
 
-#define FR_IN1 14
-#define FR_IN2 27
+#define FL_IN1 14
+#define FL_IN2 27
 
-#define BL_IN1 26
-#define BL_IN2 25
+#define BR_IN1 26
+#define BR_IN2 25
 
-#define BR_IN1 13
-#define BR_IN2 12
+#define BL_IN1 13
+#define BL_IN2 12
 
 #define LED_PIN 2
 
@@ -53,7 +53,8 @@ void setup() {
   pinMode(LED_PIN, OUTPUT);
   pinMode(MOTOR_PWM, OUTPUT);
   pinMode(FL_IN1, OUTPUT); pinMode(FL_IN2, OUTPUT);
-  pinMode(FR_IN1, OUTPUT); pinMode(FR_IN2, OUTPUT);
+  pinMode(FR_IN1, OUTPUT);
+  pinMode(FR_IN2, OUTPUT);
   pinMode(BL_IN1, OUTPUT); pinMode(BL_IN2, OUTPUT);
   pinMode(BR_IN1, OUTPUT); pinMode(BR_IN2, OUTPUT);
   
@@ -64,6 +65,7 @@ void setup() {
     // WiFi optimizations for lower latency
     WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
+    
     // Establish the persistent stream to Firebase
     setupFirebaseStream();
   }
@@ -103,7 +105,6 @@ void setupFirebaseStream() {
   Serial.println("Setting up Firebase stream...");
   
   http.begin(String(firebaseHost) + firebasePath);
-  
   // This header tells Firebase we want a streaming connection
   http.addHeader("Accept", "text/event-stream");
   
@@ -159,6 +160,8 @@ void handleFirebaseStream() {
     int newX = data["x"];
     int newY = data["y"];
     int newRot = data["rotation"];
+    newY = 0-newY;
+    newRot = 0.8*newRot;
     
     // To save processing, only update the motors if the control values have actually changed.
     if (newX != currentX || newY != currentY || newRot != currentRotation) {
@@ -176,7 +179,7 @@ void handleFirebaseStream() {
 // Optimized motor direction control
 void setMotorFast(int in1, int in2, int val) {
   if (val > 0) {
-    digitalWrite(in1, HIGH); 
+    digitalWrite(in1, HIGH);
     digitalWrite(in2, LOW);
   } else if (val < 0) {
     digitalWrite(in1, LOW); 
@@ -241,7 +244,7 @@ void loop() {
       connectToWiFi();
       if (wifiConnected) {
         // If reconnected, we must re-establish the stream
-        setupFirebaseStream(); 
+        setupFirebaseStream();
       }
     }
     lastWiFiCheck = now;
